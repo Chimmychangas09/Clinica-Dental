@@ -1,0 +1,71 @@
+:root {
+    --primary-color: #0F6E56;      /* Verde clínico dental */
+    --primary-hover: #0B5240;
+    --bg-light: #F8F9FA;           /* Fondo gris claro para la app */
+    --sidebar-width: 250px;        /* Ancho fijo de la barra lateral */
+}
+
+body {
+    background-color: var(--bg-light) !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow-x: hidden;
+    padding-top: 56px; /* Deja espacio para la barra superior */
+}
+
+/* Navbar Superior */
+.navbar-custom {
+    background-color: var(--primary-color) !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    height: 56px;
+}
+.navbar-custom .navbar-brand, .navbar-custom .nav-link {
+    color: #ffffff !important;
+}
+
+/* Sidebar (Barra Lateral) - ¡Aquí está el truco! */
+.sidebar {
+    width: var(--sidebar-width);
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    padding: 20px 0;
+    background-color: #ffffff !important; /* Fondo blanco sólido */
+    box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+    border-right: 1px solid #dee2e6;
+}
+
+.sidebar .nav-link {
+    font-weight: 500;
+    color: #495057 !important;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px; /* Separa el icono del texto */
+    text-decoration: none;
+}
+
+.sidebar .nav-link:hover, .sidebar .nav-link.active {
+    color: var(--primary-color) !important;
+    background-color: #E6F1EE;
+    border-left: 4px solid var(--primary-color);
+}
+
+/* Contenedor del Contenido Principal */
+.main-content {
+    margin-left: var(--sidebar-width); /* Empuja el contenido para que no lo tape la barra */
+    padding: 30px;
+    min-height: calc(100vh - 56px);
+}
+
+/* Tarjetas de Métricas */
+.metric-card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    transition: transform 0.2s;
+}
+.metric-card:hover {
+    transform: translateY(-3px);
+}

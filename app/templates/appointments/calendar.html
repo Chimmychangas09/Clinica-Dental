@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Agenda Médica - DentalSaaS{% endblock %}
+
+{% block styles %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+<style>
+    /* Estilizamos el calendario para que combine con el look limpio de la app */
+    .fc .fc-button-primary {
+        background-color: var(--primary-color) !important;
+        border-color: var(--primary-color) !important;
+    }
+    .fc .fc-button-primary:hover {
+        background-color: var(--primary-hover) !important;
+        border-color: var(--primary-hover) !important;
+    }
+    .fc .fc-button-primary:disabled {
+        background-color: #cccccc !important;
+        border-color: #cccccc !important;
+    }
+    .fc-event {
+        cursor: move; /* Indica visualmente que se puede arrastrar */
+        padding: 2px 5px;
+        border-radius: 4px;
+        border: none !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark m-0">Agenda Odontológica</h2>
+            <p class="text-muted small">Administra las citas médicas de la clínica de forma interactiva</p>
+        </div>
+        <a href="{{ url_for('appointments.create') }}" class="btn btn-success" style="background-color: var(--primary-color);">
+            <i class="ti ti-calendar-plus"></i> Agendar Cita Manual
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm p-4 rounded-3 bg-white">
+        <div id="calendar"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/es.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var calendarEl = document.getElementById('calendar');
+    
+    var calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'timeGridWeek', // Vista semanal con horas por defecto
+        locale: 'es',               // Idioma Español
+        slotMinTime: '08:00:00',    // Hora de apertura de la clínica
+        slotMaxTime: '20:00:00',    // Hora de cierre
+        firstDay: 1,                // Comenzar la semana en Lunes
+        editable: true,             // Habilita el arrastrar y soltar (Drag & Drop)
+        selectable: true,
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        
+        // CONEXIÓN AL BACKEND: FullCalendar leerá automáticamente los eventos de esta URL
+        events: "{{ url_for('appointments.get_events_json') }}",
+        
+        // ACCIÓN DRAG & DROP: Se ejecuta cuando arrastras y sueltas una cita en otra hora/día
+        eventDrop: function(info) {
+            var dataToSend = {
+                start: info.event.start.toISOString(),
+                end: info.event.end ? info.event.end.toISOString() : info.event.start.toISOString()
+            };
+            
+            // Petición AJAX asíncrona al backend para guardar los nuevos horarios
+            fetch('/appointments/api/events/' + info.event.id + '/move', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dataToSend)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Mostrar una notificación flotante de éxito nativa del navegador
+                    console.log("Cita movida con éxito.");
+                } else {
+                    alert("Error al mover la cita: " + data.message);
+                    info.revert(); // Revierte el movimiento visual si el backend falla
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                info.revert();
+            });
+        },
+        
+        // Acción al hacer clic sobre una cita existente
+        eventClick: function(info) {
+            alert("Cita: " + info.event.title + "\nNotas: " + (info.event.extendedProps.notes || 'Sin notas adicionales.'));
+        }
+    });
+    
+    calendar.render();
+});
+</script>
+{% endblock %}

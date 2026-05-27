@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Clínica Dental SaaS{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block styles %}{% endblock %}
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+                <i class="ti ti-dental"></i> DentalSaaS
+            </a>
+            <div class="ms-auto d-flex align-items-center text-white">
+                {% if current_user.is_authenticated %}
+                    <span class="me-3"><i class="ti ti-user-circle"></i> {{ current_user.first_name }} ({{ current_user.role }})</span>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-light"><i class="ti ti-logout"></i> Salir</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    {% if current_user.is_authenticated %}
+    <div class="sidebar">
+        <nav class="nav flex-column">
+            <a class="nav-link {% if request.blueprint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+                <i class="ti ti-dashboard"></i> Dashboard
+            </a>
+            <a class="nav-link {% if request.blueprint == 'patients' %}active{% endif %}" href="{{ url_for('patients.index') }}">
+                <i class="ti ti-users"></i> Pacientes
+            </a>
+            <a class="nav-link {% if request.blueprint == 'appointments' %}active{% endif %}" href="{{ url_for('appointments.calendar_view') }}">
+                <i class="ti ti-calendar-time"></i> Agenda / Citas
+            </a>
+            {% if current_user.is_admin() %}
+            <a class="nav-link {% if request.endpoint == 'auth.register' %}active{% endif %}" href="{{ url_for('auth.register') }}">
+                <i class="ti ti-user-plus"></i> Registrar Personal
+            </a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+
+    <div class="{% if current_user.is_authenticated %}main-content{% else %}container d-flex align-items-center justify-content-center vh-100{% endif %}">
+        <div class="w-100">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

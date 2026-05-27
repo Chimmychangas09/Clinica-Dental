@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Agendar Cita Médica - DentalSaaS{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 750px;">
+    <div class="mb-4">
+        <a href="{{ url_for('appointments.calendar_view') }}" class="text-decoration-none text-muted small"><i class="ti ti-arrow-left"></i> Volver a la Agenda</a>
+        <h2 class="fw-bold text-dark m-0 mt-2">Agendar Cita Odontológica</h2>
+        <p class="text-muted small">El sistema enviará una notificación automática por WhatsApp al confirmar la cita.</p>
+    </div>
+
+    <div class="card border-0 shadow-sm p-4 rounded-3 bg-white">
+        <form method="POST" action="">
+            {{ form.hidden_tag() }} <div class="mb-3 position-relative">
+                <label class="form-label small fw-bold text-uppercase text-muted">Buscar Paciente registrado *</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted"><i class="ti ti-user-search"></i></span>
+                    {{ form.patient_name(class="form-control", placeholder="Escribe el nombre o apellido para buscar...", autocomplete="off") }}
+                </div>
+                <div id="search-results" class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1050; top: 100%;"></div>
+                {% for error in form.patient_name.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+                {% for error in form.patient_id.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-bold text-uppercase text-muted">Motivo de la Cita / Diagnóstico *</label>
+                {{ form.title(class="form-control", placeholder="Ej. Endodoncia Molar Superior / Limpieza General") }}
+                {% for error in form.title.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-uppercase text-muted">Tipo de Procedimiento</label>
+                    {{ form.treatment_type(class="form-select") }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-uppercase text-muted">Fecha y Hora de Inicio *</label>
+                    {{ form.start_time(class="form-control") }}
+                    {% for error in form.start_time.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="alert alert-info border-0 p-3 mb-3 d-flex align-items-center gap-2 rounded-3">
+                <i class="ti ti-info-circle fs-3 text-primary"></i>
+                <div class="small">
+                    <strong>Capa de negocio activa:</strong> La hora de finalización del bloque médico se calculará de forma automática basándose en el tipo de procedimiento seleccionado.
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label small fw-bold text-uppercase text-muted">Indicaciones Clínicas Especiales (Opcional)</label>
+                {{ form.notes(class="form-control", rows="3", placeholder="Instrucciones postoperatorias o recordatorios del instrumental médico necesario...") }}
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                <a href="{{ url_for('appointments.calendar_view') }}" class="btn btn-light px-4">Cancelar</a>
+                {{ form.submit(class="btn btn-success px-4", style="background-color: var(--primary-color); border:none;") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const nameInput = document.getElementById('patient_name');
+    const idInput = document.getElementById('patient_id');
+    const resultsDiv = document.getElementById('search-results');
+    
+    let debounceTimer;
+
+    // ALGORITMO DE DEBOUNCE PARA AUTOCOMPLETADO
+    nameInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const query = nameInput.value.trim();
+        
+        if (query.length < 2) {
+            resultsDiv.classList.add('d-none');
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            // Consumir nuestra API JSON de pacientes
+            fetch(`/patients/api/search?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    resultsDiv.innerHTML = '';
+                    if (data.length > 0) {
+                        data.forEach(patient => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'list-group-item list-group-item-action text-start py-2';
+                            btn.innerHTML = `<i class="ti ti-user small text-muted me-1"></i> <strong>${patient.full_name}</strong> <span class="text-muted small">(${patient.phone})</span>`;
+                            
+                            // Evento al seleccionar el paciente sugerido
+                            btn.addEventListener('click', function() {
+                                nameInput.value = patient.full_name;
+                                idInput.value = patient.id; // Guarda el ID oculto para el backend
+                                resultsDiv.classList.add('d-none');
+                            });
+                            resultsDiv.appendChild(btn);
+                        });
+                        resultsDiv.classList.remove('d-none');
+                    } else {
+                        resultsDiv.innerHTML = '<div class="list-group-item text-muted small py-2">Ningún paciente coincide.</div>';
+                        resultsDiv.classList.remove('d-none');
+                    }
+                });
+        }, 300); // 300 milisegundos de espera controlada
+    });
+
+    // Cerrar el buscador si hacen clic fuera de la caja de sugerencias
+    document.addEventListener('click', function(e) {
+        if (e.target !== nameInput && e.target !== resultsDiv) {
+            resultsDiv.classList.add('d-none');
+        }
+    });
+});
+</script>
+{% endblock %}

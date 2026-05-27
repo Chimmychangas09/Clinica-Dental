@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - DentalSaaS{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark m-0">Panel de Control</h2>
+            <p class="text-muted small">Resumen operativo de la clínica dental en tiempo real</p>
+        </div>
+        <div class="badge bg-success p-2 fs-6" style="background-color: var(--primary-color) !important;">
+            <i class="ti ti-calendar"></i> Hoy: {{ datetime_today }}
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card metric-card p-3 bg-white border-start border-primary border-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold font-monospace">Pacientes Activos</span>
+                        <h3 class="fw-bold m-0 mt-1">{{ metrics.total_patients }}</h3>
+                    </div>
+                    <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-3">
+                        <i class="ti ti-users fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card metric-card p-3 bg-white border-start border-warning border-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold font-monospace">Citas Hoy</span>
+                        <h3 class="fw-bold m-0 mt-1">{{ metrics.today_appointments }}</h3>
+                    </div>
+                    <div class="p-3 bg-warning bg-opacity-10 text-warning rounded-3">
+                        <i class="ti ti-clock fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card metric-card p-3 bg-white border-start border-success border-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold font-monospace">Completadas</span>
+                        <h3 class="fw-bold m-0 mt-1">{{ metrics.completed_appointments }}</h3>
+                    </div>
+                    <div class="p-3 bg-success bg-opacity-10 text-success rounded-3">
+                        <i class="ti ti-circle-check fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card metric-card p-3 bg-white border-start border-danger border-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold font-monospace">Canceladas</span>
+                        <h3 class="fw-bold m-0 mt-1">{{ metrics.canceled_appointments }}</h3>
+                    </div>
+                    <div class="p-3 bg-danger bg-opacity-10 text-danger rounded-3">
+                        <i class="ti ti-calendar-cancel fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm p-4 rounded-3 bg-white">
+                <h5 class="fw-bold text-dark mb-3"><i class="ti ti-list-details"></i> Agenda para el día de hoy</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr class="text-muted small text-uppercase font-monospace">
+                                <th>Hora</th>
+                                <th>Paciente / Motivo</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in today_appointments %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ appt.start_time.strftime('%H:%M') }}</td>
+                                <td>
+                                    <div class="fw-bold">{{ appt.patient.full_name }}</div>
+                                    <div class="text-muted small">{{ appt.title }}</div>
+                                </td>
+                                <td>
+                                    {% if appt.status == 'scheduled' %}
+                                        <span class="badge bg-primary">Agendada</span>
+                                    {% elif appt.status == 'completed' %}
+                                        <span class="badge bg-success">Completada</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Cancelada</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    <i class="ti ti-calendar-off fs-2 d-block mb-1"></i>
+                                    No hay citas médicas programadas para hoy.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+    <div class="card border-0 shadow-sm p-4 rounded-3 bg-white h-100">
+        <h5 class="fw-bold text-dark mb-3"><i class="ti ti-bolt"></i> Acciones Rápidas</h5>
+        <div class="d-grid gap-2">
+            <a href="{{ url_for('patients.create') }}" class="btn btn-outline-success d-flex align-items-center justify-content-center gap-2 py-2">
+                <i class="ti ti-user-plus"></i> Registrar Paciente
+            </a>
+            <a href="{{ url_for('appointments.calendar_view') }}" class="btn btn-success d-flex align-items-center justify-content-center gap-2 py-2" style="background-color: var(--primary-color);">
+                <i class="ti ti-calendar-event"></i> Ver Agenda Completa
+            </a>
+            
+                    <form method="POST" action="{{ url_for('dashboard.trigger_reminders') }}" style="display: block; width: 100%;">
+                        <button type="submit" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 py-2 w-100">
+                            <i class="ti ti-brand-whatsapp"></i> Recordatorios de Mañana
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
