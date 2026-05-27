@@ -28,6 +28,11 @@ def create_app(config_name=None):
     # Inicializar componentes de la base de datos y seguridad
     db.init_app(app)
     login_manager.init_app(app)
+    
+    # 🌟 CORRECCIÓN: Le indicamos a Flask-Login cuál es la ruta oficial de inicio de sesión.
+    # Si el usuario no está logueado, lo redirige suavemente aquí en lugar de tirar un error 401.
+    login_manager.login_view = 'auth.login'  
+    
     bcrypt.init_app(app)
     csrf.init_app(app)
     
